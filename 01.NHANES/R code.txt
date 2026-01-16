@@ -1,0 +1,381 @@
+setwd("D:/")
+
+
+library(nhanesR)
+
+
+demo <- nhs_tsv('demo', years = 2007:2008)
+bmx <- nhs_tsv('bmx', years = 2007:2008)
+spx <- nhs_tsv('spx', years = 2007:2008)
+smq <- nhs_tsv('smq.', years = 2007:2008)
+mcq <- nhs_tsv('mcq', years = 2007:2008)
+cbc <- nhs_tsv('cbc.', years = 2007:2008)
+slq <- nhs_tsv('slq.', years = 2007:2008)
+bpx <- nhs_tsv('bpx.', years = 2007:2008)
+BIOPRO <- nhs_tsv('BIOPRO.', years = 2007:2008)
+CRP <- nhs_tsv('CRP.', years = 2007:2008)
+GHB <- nhs_tsv('GHB.', years = 2007:2008)
+TCHOL <- nhs_tsv('TCHOL.', years = 2007:2008)
+PAQ <- nhs_tsv('PAQ.', years = 2007:2008)
+
+
+
+x <- nhs_read(demo,
+              'ridageyr:age',
+              'riagendr:gender',
+              'ridreth1:race',
+              'DMDEDUC2:edu',
+              'INDFMPIR:PIR ratio',
+              'wtmec2yr',
+              bmx,
+              'bmxbmi:bmi',
+              spx,
+              'spxnfev1:fev',
+              bpx,
+              'BPXSY1:sbp',
+              BIOPRO,
+              'LBXSAL:albumin_gL',  #  （g/dL）
+              'LBXSAPSI:alp',  #  （U/L）
+              'LBXSBU:bun',  # （mg/dL）
+              'LBDSCRSI:creat_umol',  #  （umol）
+              'LBXSCR:creat',  #  （mg/dL）
+              'LBDSGLSI:glucose_mmol',  #  （mmol/L）
+              cbc,
+              'LBXMCVSI:mcv', #  （fL）
+              'LBXRDW:rdw', #  （%）
+              'LBXWBCSI:wbc', # （1000 个细胞/μL）
+              'LBXLYPCT:lymph', #  （%）
+              CRP,
+              'LBXCRP:crp',  #  （mg/dL）
+              GHB,
+              'LBXGH:hba1c',  #  （%）
+              TCHOL,
+              'LBXTC:totchol',  #  （mg/dL）
+              lower_cd = TRUE)
+
+x <- diag_smoke(data = x, years = 2007:2008)
+x <- diag_alcohol.user(data = x, years = 2007:2008)
+x <- diag_Hypertension(data = x, years = 2007:2008)
+x <- diag_DM(data = x, years = 2007:2008)
+x <- diag_Hyperlipidemia(data = x, years = 2007:2008)
+x <- diag_OSAS.3ha(data = x, years = 2007:2008)
+#x |> write.csv('NHANES_2007_2008_Age.csv') 
+
+
+#处理缺失值
+setwd("D:/NHANES_2007_2008_bioAge")
+x <- read.csv('1.NHANES_2007_2008_Age.csv',header = T,sep = ',')
+x <- select_row(x, x$age >=40)
+x <- drop_row(x, is.na(x$OSAS.3ha))
+
+x <- drop_row(x, is.na(x$fev))
+x <- drop_row(x, is.na(x$sbp))
+x <- drop_row(x, is.na(x$albumin_gL))
+x <- drop_row(x, is.na(x$alp))
+x <- drop_row(x, is.na(x$bun))
+x <- drop_row(x, is.na(x$creat))
+x <- drop_row(x, is.na(x$crp))
+x <- drop_row(x, is.na(x$hba1c))
+x <- drop_row(x, is.na(x$totchol))
+x <- drop_row(x, is.na(x$glucose_mmol))
+x <- drop_row(x, is.na(x$mcv))
+x <- drop_row(x, is.na(x$rdw))
+x <- drop_row(x, is.na(x$wbc))
+x <- drop_row(x, is.na(x$lymph))
+
+x <- drop_row(x, is.na(x$gender))
+x <- drop_row(x, is.na(x$race))
+x<- drop_row(x, is.na(x$bmi))
+x <- drop_row(x, is.na(x$edu))
+
+x <- drop_row(x, is.na(x$PIRratio))
+x <- drop_row(x, is.na(x$smoke))
+x <- drop_row(x, is.na(x$alcohol.user))
+
+x <- drop_row(x, is.na(x$Hypertension))
+x <- drop_row(x, is.na(x$DM))
+x <- drop_row(x, is.na(x$Hyperlipidemia))
+x |> write.csv('2.NHANES_2007_2008_Age_excludemissingvalues.csv') 
+
+
+
+
+
+
+install.packages("remotes")  # 如果未安装 remotes 包
+remotes::install_version("promises", version = "1.3.2")
+install.packages("promises")
+C:\Users\85629\AppData\Local\R\win-library\4.3\promises
+install.packages("devtools")
+devtools::install_github("dayoonkwon/BioAge")
+#install.packages("devtools")
+library(BioAge)
+names(dt)
+
+library(readr)
+library(plyr)
+setwd("D:/")
+dt <- read_csv("2.NHANES_2007_2008_Age_excludemissingvalues.csv")anyNA(dt)
+
+
+dt$lncrp <- log(dt$crp)
+#phenoage计算
+biomarkers_phenoage = c("albumin_gL",#globulin_g.dl
+                        "lymph",#Lymphocyte_percent
+                        "mcv",#Mean_cell_volume_fL
+                        "glucose_mmol",#glucose_mmol.L
+                        "rdw",#Red_cell_distribution_width
+                        "creat_umol",#creatinine_umol.L 
+                        "lncrp",#ln转换的C_reactive_protein_mg.dl
+                        "alp",#alkaline_phosphatase_u.L
+                        "wbc"#wbc_1000cells.ul 
+)
+phenoage = phenoage_nhanes(biomarkers_phenoage)
+phenoage_nhanes = phenoage_calc(dt,
+                                biomarkers=biomarkers_phenoage,
+                                fit = phenoage$fit,
+                                orig = TRUE) 
+phenoage_nhanes = phenoage_nhanes$data
+
+#kdm
+
+biomarkers_kdm = c("fev","sbp","totchol","hba1c","albumin_gL","creat","lncrp","alp","bun")
+kdm = kdm_nhanes(biomarkers_kdm)
+
+dt1 <- subset.data.frame(dt, dt$gender == "female")
+dt2 <- subset.data.frame(dt, dt$gender == "male")
+
+kdm_female = kdm_calc(data = dt1,
+                      biomarkers= biomarkers_kdm,
+                      fit = kdm$fit$female ,
+                      s_ba2 = kdm$fit$female$s_ba2)
+kdm_male = kdm_calc(data = dt2,
+                    biomarkers= biomarkers_kdm,
+                    fit = kdm$fit$male,
+                    s_ba2 = kdm$fit$male$s_b2)
+
+kdm_nhanes = rbind(kdm_female$data, kdm_male$data)
+
+a <- kdm_nhanes[, c("seqn", "kdm", "kdm_advance")]
+b <- phenoage_nhanes[, c("seqn", "phenoage","phenoage_advance")]
+#kdm_advance,phenoage_advance 
+
+
+dt3 <- join_all(list(dt,a,b),by='seqn')
+names(dt3)
+write.csv(dt3, "NHANES_2007_2008_with_bioAge.csv", row.names = FALSE)
+
+
+str(dt3)
+anyNA(dt3$phenoage)
+summary(dt3$phenoage)
+
+dt4 <- dt3[is.finite(dt3$phenoage), ]
+summary(dt4$phenoage)
+fit.pa <- lm(phenoage~age,data=dt4)
+dt4$PA_AA <- resid(fit.pa)
+summary(dt4$PA_AA)
+head(dt4)
+
+dt4_kdm <- dt3[is.finite(dt3$kdm), ]
+summary(dt4_kdm$kdm)
+fit.kdm <- lm(kdm~age,data=dt4)
+dt4$KDM_AA <- resid(fit.kdm)
+summary(dt4$PA_AA)
+head(dt4)
+
+write.csv(dt4,"3.NHANES_2007_2008_bioAge_excludemissingvalues.csv", row.names = FALSE)
+
+
+
+
+
+
+
+
+
+
+setwd("C:\\Users\\wang6\\Desktop\\AGEOSA\\01.NHANES")
+dt <- read.csv('3.NHANES_2007_2008_bioAge_excludemissingvalues.csv',header = T,sep = ',')
+library(nhanesR)
+library(survey)
+library(tidyverse)
+library(dplyr)
+dt <- rename(dt,nhs_wt=wtmec2yr)
+dt <- rename(dt,sdmvpsu=sdmvpsu)
+dt <- rename(dt,sdmvstra=sdmvstra)
+names(dt)
+
+
+dt <- dt %>%
+  mutate(OSAS.3ha = case_when(
+    tolower(trimws(OSAS.3ha)) == "high-risk" ~ 1,  
+    tolower(trimws(OSAS.3ha)) == "low-risk" ~ 0,
+    TRUE ~ NA_real_
+  ))
+
+# phenoage_advance_group
+dt <- dt %>%
+  mutate(
+    phenoage_advance_group = case_when(
+      `phenoage_advance` < 0 ~ "a",  # <0 → "a"
+      `phenoage_advance` > 0 ~ "b",  # >0 → "b"
+      TRUE ~ NA_character_  # 其他情况（=0 或 NA）设为 NA
+    ))
+
+# kdm_advance_group
+dt <- dt %>%
+  mutate(
+    kdm_advance_group = case_when(
+      `kdm_advance` < 0 ~ "a",  # <0 → "a"
+      `kdm_advance` > 0 ~ "b",  # >0 → "b"
+      TRUE ~ NA_character_  # 其他情况（=0 或 NA）设为 NA
+    ))
+
+# phenoage_advance_quartile
+dt <- dt %>%
+  mutate(
+    phenoage_advance_quartile = ntile(phenoage_advance, 4),  # 分成 4 个等分组
+    phenoage_advance_quartile = factor(
+      phenoage_advance_quartile,
+      levels = 1:4,
+      labels = c("Q1", "Q2", "Q3", "Q4")  
+    ))
+
+# kdm_advance_quartile
+dt <- dt %>%
+  mutate(
+    kdm_advance_quartile = ntile(kdm_advance, 4),  
+    kdm_advance_quartile = factor(
+      kdm_advance_quartile,
+      levels = 1:4,
+      labels = c("Q1", "Q2", "Q3", "Q4")  
+    ))
+
+
+dt <- dt %>%
+  mutate(
+    KDM_AA_quartile = ntile(KDM_AA, 4),  
+    KDM_AA_quartile = factor(
+      KDM_AA_quartile,
+      levels = 1:4,
+      labels = c("Q1", "Q2", "Q3", "Q4")  
+    )
+  )
+
+table(dt$KDM_AA_quartile, useNA = "ifany")
+
+
+dt <- dt %>%
+  mutate(
+    PA_AA_quartile = ntile(PA_AA, 4),  
+    PA_AA_quartile = factor(
+      PA_AA_quartile,
+      levels = 1:4,
+      labels = c("Q1", "Q2", "Q3", "Q4")  
+    )
+  )
+
+table(dt$PA_AA_quartile, useNA = "ifany")
+
+
+# 将 PIRratio 划分为组
+dt <- dt %>%
+  mutate(
+    PIRratio_group = case_when(
+      PIRratio < 1.0 ~ "<1",
+      PIRratio >= 1.0 & PIRratio < 3.0 ~ "1-<3",
+      PIRratio >= 3.0 ~ ">=3"
+    ))
+
+# 将 bmi 划分为组
+dt <- dt %>%
+  mutate(
+    bmi_category = case_when(
+      bmi < 25 ~ "Normal/Underweight",
+      bmi >= 25 & bmi < 30 ~ "Overweight",
+      bmi >= 30 ~ "Obese",
+      TRUE ~ NA_character_
+    ))
+
+# 将 age 划分为组
+dt <- dt %>%
+  mutate(
+    age_group = ifelse(age < 60, "<60", "≥60")  
+  )
+
+
+table(dt$bmi_category)
+table(dt$age_group)
+
+# TABLE ONE
+nhs <- svy_design(dt)
+svy_tableone(design = nhs,
+             cv=c('age','bmi','kdm','phenoage','phenoage_advance','kdm_advance','KDM_AA','PA_AA'),
+             gv=c('bmi_category','PIRratio_group',"gender","race","smoke",'alcohol.user','Hypertension','DM','Hyperlipidemia','edu','edu2'),
+             by = 'OSAS.3ha',
+             c_meanSQse = TRUE,
+             g_ci  = TRUE,
+             total = TRUE)
+
+nhs <- svy_design(dt)
+svy_tableone(design = nhs,
+             gv=c('OSAS.3ha'),
+             c_meanSQse = TRUE,
+             g_ci  = TRUE,
+             total = TRUE)
+
+# TABLE 2
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~kdm_advance, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~kdm_advance+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~kdm_advance+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~kdm_advance_group, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~kdm_advance_group+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~kdm_advance_group+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~kdm_advance_quartile, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~kdm_advance_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~kdm_advance_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~KDM_AA, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~KDM_AA+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~KDM_AA+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~KDM_AA_quartile, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~KDM_AA_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~KDM_AA_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+
+
+
+
+# TABLE 3
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~phenoage_advance, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~phenoage_advance+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~phenoage_advance+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~phenoage_advance_group, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~phenoage_advance_group+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~phenoage_advance_group+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial, design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~phenoage_advance_quartile, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~phenoage_advance_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~phenoage_advance_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~PA_AA, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~PA_AA+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~PA_AA+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+
+nhs <- svy_design(dt)
+f1 <- svyglm(OSAS.3ha~PA_AA_quartile, family =quasibinomial,  design=nhs)|>reg_table(round = 2)
+f2 <- svyglm(OSAS.3ha~PA_AA_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user, family =quasibinomial,design=nhs)|>reg_table(round = 2)
+f3 <- svyglm(OSAS.3ha~PA_AA_quartile+gender+race+edu+PIRratio_group+smoke+alcohol.user+bmi_category+Hyperlipidemia+DM, family =quasibinomial,design=nhs)|>reg_table(round = 2)

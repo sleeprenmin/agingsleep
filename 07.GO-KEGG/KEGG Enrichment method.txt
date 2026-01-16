@@ -1,0 +1,4 @@
+KEGG pathway enrichment analysis was performed using the online platform Sangerbox 3.0 (http://vip.sangerbox.com).
+Gene annotation information for KEGG pathways was obtained via the KEGG REST API (https://www.kegg.jp/kegg/rest/keggapi.html) and used as the background gene set, to which the input genes were mapped. A total of 30 genes listed in the input file (Gene.txt) were imported for enrichment analysis. Enrichment analysis was conducted using the R package clusterProfiler (version 3.14.3), with the minimum and maximum gene set sizes set to 5 and 5000, respectively. The statistical significance of enriched pathways was evaluated based on both raw P values and multiple testing–adjusted significance measures, and significant pathways were selected according to commonly used criteria.
+
+
